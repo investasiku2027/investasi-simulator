@@ -162,7 +162,9 @@ document.getElementById("products").innerHTML=names.map((n,i)=>`
 <b>${n}</b>
 <span class="green">${rates[i]}% / tahun*</span>
 </div>
-<div class="small">NAB: ${rupiah(state.nav[i])}</div>
+
+<div class="small">NAB: Rp${state.nav[i].toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:4})}</div>
+
 </div>`).join("");
 
 let items=names.map((n,i)=>state.units[i]>0?`
