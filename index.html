@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investasi Simulator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f8;color:#202b36;font-family:Arial,sans-serif}
+header{background:#123d35;color:white;padding:22px 18px}
+header h2{margin:0 0 5px}
+header p{margin:0;color:#c5ddd5;font-size:13px}
+main{padding:16px;max-width:600px;margin:auto}
+.card{background:white;padding:17px;border-radius:15px;margin-bottom:13px;box-shadow:0 2px 9px #00000008}
+.small{font-size:13px;color:#77818b}
+.big{font-size:27px;font-weight:bold;margin:8px 0}
+.green{color:#12845c}
+select,input,button{width:100%;padding:13px;border-radius:9px;border:1px solid #ddd;font-size:15px;margin-top:8px}
+button{background:#147a58;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#e6f2ed;color:#147a58}
+button.sell{background:#fcebea;color:#b33b32;padding:9px}
+.fund{border-bottom:1px solid #eee;padding:12px 0}
+.fund:last-child{border:0}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+nav{display:flex;justify-content:space-around;background:white;padding:15px;font-size:12px}
+footer{text-align:center;color:#888;font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Investasi Simulator</h2>
+<p>Belajar investasi dengan uang virtual</p>
+</header>
+
+<main>
+<div class="card">
+<div class="small">Total kekayaan virtual</div>
+<div class="big" id="total">Rp10.000.000</div>
+<div class="small">Saldo tunai: <b id="cash">Rp10.000.000</b></div>
+<div class="small">Nilai investasi: <b id="invested">Rp0</b></div>
+</div>
+
+<div class="card">
+<div class="row">
+<b>Portofolio saya</b>
+<span class="small" id="day">Hari ke-1</span>
+</div>
+<div id="portfolio" class="small" style="margin-top:12px">
+Belum ada investasi.
+</div>
+</div>
+
+<div class="card">
+<b>Beli reksadana</b>
+<select id="product">
+<option value="0">Pasar Uang</option>
+<option value="1">Obligasi</option>
+<option value="2">Pendapatan Tetap</option>
+<option value="3">Campuran</option>
+</select>
+<input id="amount" type="number" placeholder="Nominal pembelian (Rp)">
+<button onclick="buy()">Beli sekarang</button>
+</div>
+
+<div class="card">
+<b>Produk investasi</b>
+<div id="products"></div>
+</div>
+
+<div class="card">
+<b>Simulasi waktu</b>
+<p class="small">Majukan waktu untuk melihat perubahan NAB dan investasi.</p>
+<button onclick="advance()">Majukan 1 hari</button>
+<button class="secondary" onclick="advanceMonth()">Majukan 30 hari</button>
+</div>
+
+<div class="card">
+<b>Riwayat transaksi</b>
+<div id="history" class="small">Belum ada transaksi.</div>
+</div>
+</main>
+
+<nav>
+<span>🏠 Beranda</span>
+<span>📊 Investasi</span>
+<span>📅 Simulasi</span>
+</nav>
+
+<footer>INVESTASI SIMULATOR • UANG VIRTUAL<br>Bukan aplikasi investasi sungguhan.</footer>
+
+<script>
+const names=["Pasar Uang","Obligasi","Pendapatan Tetap","Campuran"];
+const rates=[4.5,6.5,7.5,9];
+const risks=[0.015,0.12,0.20,0.45];
+
+let state=JSON.parse(localStorage.getItem("investasiGame"))||{
+cash:10000000,day:1,nav:[1000,1000,1000,1000],
+units:[0,0,0,0],history:[]
+};
+
+function rupiah(n){
+return "Rp"+Math.round(n).toLocaleString("id-ID");
+}
+
+function save(){
+localStorage.setItem("investasiGame",JSON.stringify(state));
+render();
+}
+
+function value(i){
+return state.units[i]*state.nav[i];
+}
+
+function buy(){
+let i=Number(document.getElementById("product").value);
+let amount=Number(document.getElementById("amount").value);
+
+if(!amount||amount<=0)return alert("Masukkan nominal pembelian.");
+if(amount>state.cash)return alert("Saldo virtual tidak cukup.");
+
+state.cash-=amount;
+state.units[i]+=amount/state.nav[i];
+state.history.unshift("Beli "+names[i]+" "+rupiah(amount));
+document.getElementById("amount").value="";
+save();
+}
+
+function sell(i){
+let amount=value(i);
+if(amount<=0)return;
+state.cash+=amount;
+state.history.unshift("Jual "+names[i]+" "+rupiah(amount));
+state.units[i]=0;
+save();
+}
+
+function advance(){
+state.day++;
+for(let i=0;i<4;i++){
+let change=(rates[i]/100/365)+(Math.random()*2-1)*risks[i]/100;
+state.nav[i]*=(1+change);
+}
+save();
+}
+
+function advanceMonth(){
+for(let i=0;i<30;i++)advance();
+}
+
+function render(){
+let invested=state.units.reduce((s,u,i)=>s+value(i),0);
+document.getElementById("total").textContent=rupiah(state.cash+invested);
+document.getElementById("cash").textContent=rupiah(state.cash);
+document.getElementById("invested").textContent=rupiah(invested);
+document.getElementById("day").textContent="Hari ke-"+state.day;
+
+document.getElementById("products").innerHTML=names.map((n,i)=>`
+<div class="fund">
+<div class="row">
+<b>${n}</b>
+<span class="green">${rates[i]}% / tahun*</span>
+</div>
+<div class="small">NAB: ${rupiah(state.nav[i])}</div>
+</div>`).join("");
+
+let items=names.map((n,i)=>state.units[i]>0?`
+<div class="fund">
+<div class="row"><b>${n}</b><b>${rupiah(value(i))}</b></div>
+<div class="small">${state.units[i].toFixed(4)} unit</div>
+<button class="sell" onclick="sell(${i})">Jual seluruh investasi</button>
+</div>`:"").join("");
+
+document.getElementById("portfolio").innerHTML=items||"Belum ada investasi.";
+
+document.getElementById("history").innerHTML=
+state.history.slice(0,10).map(x=>"<p>"+x+"</p>").join("")||"Belum ada transaksi.";
+}
+
+render();
+</script>
+</body>
+</html>
